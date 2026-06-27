@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Aufräumliste</title>
+  <style>
+    :root {
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --bg: #F8F7F4;
+      --surface: #FFFFFF;
+      --text: #1A1A2E;
+      --muted: #999;
+      --radius: 14px;
+
+      --kueche:       #9B59B6;
+      --kueche-light: #F3EAF9;
+      --bad:          #3498DB;
+      --bad-light:    #EAF4FC;
+      --wohn:         #27AE60;
+      --wohn-light:   #E8F8EF;
+      --sonst:        #E67E22;
+      --sonst-light:  #FEF3E8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      padding-bottom: calc(90px + var(--safe-bottom));
+    }
+
+    /* HEADER */
+    header {
+      background: #5D4E8A;
+      color: white;
+      padding: 52px 20px 16px;
+      position: sticky; top: 0; z-index: 20;
+    }
+    header h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.3px; }
+    header p  { font-size: 13px; opacity: 0.8; margin-top: 3px; }
+
+    /* TABS */
+    .tabs {
+      display: flex;
+      background: #5D4E8A;
+      padding: 0 16px 12px;
+      gap: 8px;
+      position: sticky; top: 82px; z-index: 19;
+    }
+    .tab {
+      flex: 1;
+      background: rgba(255,255,255,0.18);
+      color: white;
+      border: none;
+      border-radius: 20px;
+      padding: 7px 4px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: background 0.15s;
+    }
+    .tab.active { background: white; color: #5D4E8A; }
+
+    /* NEW WEEK BANNER */
+    .new-week-banner {
+      background: #FFF8E1;
+      color: #B7860B;
+      font-size: 13px;
+      font-weight: 600;
+      text-align: center;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .new-week-banner button {
+      background: #E6AC00;
+      color: white;
+      border: none;
+      border-radius: 16px;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 14px;
+      cursor: pointer;
+    }
+
+    /* SECTION */
+    .section { padding: 18px 16px 6px; }
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .section-dot {
+      width: 12px; height: 12px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .section-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+    }
+    .section-count {
+      font-size: 12px;
+      color: var(--muted);
+      margin-left: auto;
+    }
+
+    /* TASK */
+    .task-item {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 13px 14px;
+      background: var(--surface);
+      border-radius: var(--radius);
+      margin-bottom: 7px;
+      border-left: 4px solid transparent;
+      transition: opacity 0.2s;
+    }
+    .task-item.done { opacity: 0.55; }
+
+    .checkbox {
+      width: 24px; height: 24px;
+      border-radius: 50%;
+      border: 2px solid currentColor;
+      flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .checkbox:active { transform: scale(0.87); }
+    .task-item.done .checkbox { background: currentColor; }
+    .checkbox svg { display: none; }
+    .task-item.done .checkbox svg { display: block; }
+
+    .task-text {
+      flex: 1;
+      font-size: 15px;
+      line-height: 1.3;
+    }
+    .task-item.done .task-text {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    .del-btn {
+      background: none; border: none;
+      color: #CCC; font-size: 19px;
+      padding: 4px 5px; cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      line-height: 1;
+    }
+    .del-btn:active { color: #E55; }
+
+    /* Colors per rubric */
+    .kueche .task-item  { border-left-color: var(--kueche); background: var(--kueche-light); }
+    .kueche .checkbox   { color: var(--kueche); }
+    .bad    .task-item  { border-left-color: var(--bad);    background: var(--bad-light); }
+    .bad    .checkbox   { color: var(--bad); }
+    .wohn   .task-item  { border-left-color: var(--wohn);   background: var(--wohn-light); }
+    .wohn   .checkbox   { color: var(--wohn); }
+    .sonst  .task-item  { border-left-color: var(--sonst);  background: var(--sonst-light); }
+    .sonst  .checkbox   { color: var(--sonst); }
+    .kueche .section-dot { background: var(--kueche); }
+    .bad    .section-dot { background: var(--bad); }
+    .wohn   .section-dot { background: var(--wohn); }
+    .sonst  .section-dot { background: var(--sonst); }
+    .kueche .section-title { color: var(--kueche); }
+    .bad    .section-title { color: var(--bad); }
+    .wohn   .section-title { color: var(--wohn); }
+    .sonst  .section-title { color: var(--sonst); }
+
+    /* PROGRESS */
+    .progress-wrap {
+      padding: 12px 20px 0;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .prog-bg {
+      flex: 1; height: 6px;
+      background: #E0E0E0;
+      border-radius: 3px; overflow: hidden;
+    }
+    .prog-fill {
+      height: 100%; background: #5D4E8A;
+      border-radius: 3px;
+      transition: width 0.3s ease;
+    }
+    .prog-label { font-size: 12px; color: var(--muted); min-width: 36px; text-align: right; }
+
+    /* EMPTY */
+    .empty { text-align: center; color: var(--muted); font-size: 14px; padding: 20px 0 8px; }
+
+    /* ADD TASK FAB area */
+    .input-bar {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: white;
+      border-top: 1.5px solid #E8E8F0;
+      padding: 10px 16px calc(10px + var(--safe-bottom));
+      display: flex; gap: 8px; z-index: 30;
+    }
+    .input-bar select {
+      font-size: 14px;
+      padding: 10px 8px;
+      border: 1.5px solid #E0DFF8;
+      border-radius: 12px;
+      background: var(--bg);
+      color: var(--text);
+      outline: none;
+      -webkit-appearance: none;
+      width: 78px;
+    }
+    .input-bar input {
+      flex: 1;
+      font-size: 15px;
+      padding: 10px 14px;
+      border: 1.5px solid #E0DFF8;
+      border-radius: 22px;
+      background: var(--bg);
+      color: var(--text);
+      outline: none;
+      -webkit-appearance: none;
+    }
+    .input-bar input:focus { border-color: #5D4E8A; }
+    .input-bar button {
+      background: #5D4E8A; color: white; border: none;
+      border-radius: 50%;
+      width: 44px; height: 44px;
+      font-size: 22px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .input-bar button:active { transform: scale(0.92); }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🧹 Meine Aufräumliste</h1>
+  <p id="header-sub">Laden…</p>
+</header>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('daily')">Täglich</button>
+  <button class="tab" onclick="switchTab('weekly')">Wöchentlich</button>
+  <button class="tab" onclick="switchTab('rare')">Selten</button>
+  <button class="tab" onclick="switchTab('custom')">Eigene</button>
+</div>
+
+<div id="new-week-banner" class="new-week-banner" style="display:none;">
+  🗓 Neue Woche! <button onclick="doReset()">Täglich & Wöchentlich zurücksetzen</button>
+</div>
+
+<div class="progress-wrap">
+  <div class="prog-bg"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+  <span class="prog-label" id="prog-label">0 %</span>
+</div>
+
+<div id="main-content"></div>
+
+<div class="input-bar">
+  <select id="add-rubric">
+    <option value="kueche">🟣 Küche</option>
+    <option value="bad">🔵 Bad</option>
+    <option value="wohn">🟢 Wohn</option>
+    <option value="sonst">🟠 Sonst</option>
+  </select>
+  <input type="text" id="new-task" placeholder="Aufgabe hinzufügen…" maxlength="80"
+    onkeydown="if(event.key==='Enter') addTask()">
+  <button onclick="addTask()">+</button>
+</div>
+
+<script>
+const DEFAULTS = [
+  // TÄGLICH
+  { id:'k1',  rubric:'kueche', freq:'daily',  text:'Spülmaschine einräumen' },
+  { id:'k2',  rubric:'kueche', freq:'daily',  text:'Spülmaschine ausräumen' },
+  { id:'k3',  rubric:'kueche', freq:'daily',  text:'Eine Oberfläche freiräumen' },
+  { id:'k4',  rubric:'kueche', freq:'daily',  text:'Spülen (Reste von Hand)' },
+  { id:'k5',  rubric:'kueche', freq:'daily',  text:'Arbeitsfläche abwischen' },
+  { id:'b1',  rubric:'bad',    freq:'daily',  text:'Klo kurz putzen' },
+  { id:'b2',  rubric:'bad',    freq:'daily',  text:'Waschbecken abwischen' },
+  { id:'b3',  rubric:'bad',    freq:'daily',  text:'Dusche kurz abziehen' },
+  { id:'w1',  rubric:'wohn',   freq:'daily',  text:'Bett wegräumen / zusammenfalten' },
+  { id:'w2',  rubric:'wohn',   freq:'daily',  text:'Boden freiräumen (ein Bereich)' },
+  { id:'w3',  rubric:'wohn',   freq:'daily',  text:'Liegengebliebene Wäsche wegräumen' },
+  // WÖCHENTLICH
+  { id:'k6',  rubric:'kueche', freq:'weekly', text:'Küchenboden saugen' },
+  { id:'k7',  rubric:'kueche', freq:'weekly', text:'Küchenboden wischen' },
+  { id:'b4',  rubric:'bad',    freq:'weekly', text:'Badboden saugen' },
+  { id:'b5',  rubric:'bad',    freq:'weekly', text:'Badboden wischen' },
+  { id:'w4',  rubric:'wohn',   freq:'weekly', text:'Wohnzimmerboden saugen' },
+  { id:'w5',  rubric:'wohn',   freq:'weekly', text:'Ein Regal oben drauf abräumen' },
+  { id:'w6',  rubric:'wohn',   freq:'weekly', text:'Sesselecke aufräumen' },
+  // SONSTIGES – täglich & wöchentlich (Platzhalter, kann gelöscht/ersetzt werden)
+  { id:'s4',  rubric:'sonst',  freq:'daily',  text:'Platzhalter – tippe × zum Löschen und füge eigene Aufgaben hinzu' },
+  { id:'s5',  rubric:'sonst',  freq:'weekly', text:'Platzhalter – tippe × zum Löschen und füge eigene Aufgaben hinzu' },
+  // SELTEN
+  { id:'k8',  rubric:'kueche', freq:'rare',   text:'Lebensmittel aussortieren (alle 3 Mo.)' },
+  { id:'k9',  rubric:'kueche', freq:'rare',   text:'Küchenschränke sortieren (alle 3 Mo.)' },
+  { id:'b6',  rubric:'bad',    freq:'rare',   text:'Badschrank aussortieren (einmalig / bei Bedarf)' },
+  { id:'w7',  rubric:'wohn',   freq:'rare',   text:'Wohnzimmerboden wischen (monatlich)' },
+  { id:'w8',  rubric:'wohn',   freq:'rare',   text:'Staubwischen (monatlich)' },
+  { id:'s1',  rubric:'sonst',  freq:'rare',   text:'Fenster putzen (halbjährlich)' },
+  { id:'s2',  rubric:'sonst',  freq:'rare',   text:'Balkon aufräumen (halbjährlich)' },
+  { id:'s3',  rubric:'sonst',  freq:'rare',   text:'Kleiderschrank durchschauen (halbjährlich)' },
+];
+
+const RUBRIC_LABELS = {
+  kueche: '🟣 Küche',
+  bad:    '🔵 Bad',
+  wohn:   '🟢 Wohnzimmer',
+  sonst:  '🟠 Sonstiges',
+};
+
+function getMonday(d) {
+  const date = new Date(d);
+  const day = date.getDay();
+  const diff = day === 0 ? -6 : 1 - day;
+  date.setDate(date.getDate() + diff);
+  date.setHours(0,0,0,0);
+  return date.toISOString().split('T')[0];
+}
+
+function loadState() {
+  try { return JSON.parse(localStorage.getItem('aufraeum_v3') || 'null'); } catch { return null; }
+}
+function saveState() { localStorage.setItem('aufraeum_v3', JSON.stringify(state)); }
+
+let state = loadState();
+const thisWeek = getMonday(new Date());
+
+if (!state) {
+  state = {
+    week: thisWeek,
+    tasks: DEFAULTS.map(d => ({ ...d, done: false })),
+    custom: []
+  };
+  saveState();
+}
+
+// ensure custom array exists
+if (!state.custom) state.custom = [];
+
+let currentTab = 'daily';
+const isNewWeek = state.week !== thisWeek;
+
+function doReset() {
+  state.week = thisWeek;
+  state.tasks.forEach(t => { if (t.freq === 'daily' || t.freq === 'weekly') t.done = false; });
+  state.custom.forEach(t => { if (t.freq === 'daily' || t.freq === 'weekly') t.done = false; });
+  saveState();
+  location.reload();
+}
+
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.tab').forEach((el, i) => {
+    el.classList.toggle('active', ['daily','weekly','rare','custom'][i] === tab);
+  });
+  render();
+}
+
+function allTasksForTab(freq) {
+  if (freq === 'custom') return state.custom;
+  return [...state.tasks, ...state.custom].filter(t => t.freq === freq);
+}
+
+function render() {
+  // progress: täglich
+  const daily = [...state.tasks, ...state.custom].filter(t => t.freq === 'daily');
+  const doneD = daily.filter(t => t.done).length;
+  const pct = daily.length ? Math.round(doneD / daily.length * 100) : 0;
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('prog-label').textContent = pct + ' %';
+
+  const sub = document.getElementById('header-sub');
+  if (!daily.length) sub.textContent = 'Füge Aufgaben hinzu';
+  else if (doneD === daily.length) sub.textContent = 'Alle Tagesaufgaben erledigt 🎊';
+  else sub.textContent = `Heute: ${doneD} von ${daily.length} erledigt`;
+
+  document.getElementById('new-week-banner').style.display = isNewWeek ? 'flex' : 'none';
+
+  const content = document.getElementById('main-content');
+  content.innerHTML = '';
+
+  const freq = currentTab === 'custom' ? null : currentTab;
+  const tasks = currentTab === 'custom'
+    ? state.custom
+    : [...state.tasks, ...state.custom].filter(t => t.freq === currentTab);
+
+  if (!tasks.length) {
+    content.innerHTML = '<p class="empty">Keine Aufgaben hier – unten hinzufügen! ✨</p>';
+    return;
+  }
+
+  // group by rubric
+  const rubrics = ['kueche','bad','wohn','sonst'];
+  rubrics.forEach(r => {
+    const group = tasks.filter(t => t.rubric === r);
+    if (!group.length) return;
+
+    const section = document.createElement('div');
+    section.className = 'section ' + r;
+
+    const doneInGroup = group.filter(t => t.done).length;
+    section.innerHTML = `
+      <div class="section-header">
+        <div class="section-dot"></div>
+        <span class="section-title">${RUBRIC_LABELS[r]}</span>
+        <span class="section-count">${doneInGroup}/${group.length}</span>
+      </div>
+    `;
+
+    group.forEach(t => {
+      const item = document.createElement('div');
+      item.className = 'task-item' + (t.done ? ' done' : '');
+      item.innerHTML = `
+        <div class="checkbox" onclick="toggle('${t.id}')">
+          <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
+            <path d="M2 7l4 4 6-7" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <span class="task-text">${esc(t.text)}</span>
+        <button class="del-btn" onclick="remove('${t.id}')">×</button>
+      `;
+      section.appendChild(item);
+    });
+
+    content.appendChild(section);
+  });
+}
+
+function esc(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function toggle(id) {
+  let t = state.tasks.find(t => t.id === id) || state.custom.find(t => t.id === id);
+  if (t) { t.done = !t.done; saveState(); render(); }
+}
+
+function remove(id) {
+  state.tasks = state.tasks.filter(t => t.id !== id);
+  state.custom = state.custom.filter(t => t.id !== id);
+  saveState(); render();
+}
+
+function addTask() {
+  const input = document.getElementById('new-task');
+  const text = input.value.trim();
+  if (!text) return;
+  const rubric = document.getElementById('add-rubric').value;
+  const freq = currentTab === 'custom' ? 'daily' : currentTab;
+  state.custom.push({ id: 'c_' + Date.now(), rubric, freq, text, done: false });
+  input.value = '';
+  saveState(); render();
+}
+
+render();
+</script>
+</body>
+</html>
